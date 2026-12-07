@@ -4,9 +4,10 @@ Default validation is offline and does not require live SonarQube/SonarCloud cre
 
 ## Default validation
 
-Run from the repository root:
+Run from the repository root with Node.js 22.19.0 (the version used by CI):
 
 ```bash
+npm ci --ignore-scripts
 npm run validate
 ```
 
@@ -19,7 +20,7 @@ This runs:
 - `npm run check`
 - `npm run check:pack`
 
-The tests mock Sonar API responses. Do not add live Sonar credentials to default tests. CI runs the same `npm run validate` chain, so formatting regressions fail pull-request validation.
+The tests mock Sonar API responses and exercise scan execution with local scanner stand-ins. They do not submit an analysis and do not require live Sonar credentials or an installed SonarScanner. CI runs the same `npm run validate` chain. The Pi smoke test below is separate.
 
 ## Package contents check
 
@@ -29,41 +30,27 @@ Run:
 npm run check:pack
 ```
 
-The package dry-run must not include:
-
-- `.env` or `.env.*`
-- `.pi/`
-- `specs/`
-- local caches such as `.cache/`, `.local/`, `.trivycache/`
-- generated reports or coverage
-- build output
-- npm tarballs (`*.tgz`)
-- `node_modules/`
+`package.json` lists the files intended for distribution. `check:pack` prints the actual dry-run contents and rejects environment files at the package root, `.pi/`, planning specs, `node_modules/`, local caches, generated reports and coverage directories, tarballs, and certain OS/editor artifacts.
 
 ## Isolated Pi smoke test
 
-Run the offline smoke script from the repository root:
+Run the offline smoke script from the repository root with `pi` available on `PATH`:
 
 ```bash
 npm run smoke:pi
 ```
 
-The script runs Pi with isolated extension loading and a temporary working directory:
-
-```bash
-PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e <repo-root> --no-session -p "/analyseme help"
-PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e <repo-root> --no-session -p "/analyseme"
-```
+The script runs `/analyseme help` and `/analyseme` in Pi's print mode from a temporary directory. It sets `PI_SKIP_VERSION_CHECK=1` and `PI_TELEMETRY=0`, disables extension discovery with `--no-extensions`, loads the checkout explicitly with `-e`, and uses `--no-session`.
 
 Expected result:
 
 - Pi loads the local AnalyseMe extension without other configured extensions.
-- `/analyseme help` returns setup text and the five public tool names.
+- `/analyseme help` lists all six tools. The smoke script checks help text and the five read-tool names; it does not assert the scan-tool name.
 - `/analyseme` returns masked read-only configuration/status output.
 - Placeholder Sonar values are used; no live Sonar credentials or network access are required.
 - The placeholder token is not printed.
 
-Pi does not currently expose a stable non-interactive CLI command for machine-readable tool registry discovery in this validation path. `test/public-surface-contract.test.mjs` loads `package.json` `pi.extensions`, imports the real exported extension factory, and uses a narrow fake `ExtensionAPI` to assert `/analyseme`, lifecycle hooks, and all five `analyseme_*` tool registrations with schemas and prompt guidance. The remaining follow-up is to replace or supplement this harness with a real Pi CLI/RPC registry inspection once Pi exposes one for smoke tests; `npm run smoke:pi` continues to verify the isolated Pi load path and command behavior.
+The smoke test checks command output, not Pi's tool registry. `test/public-surface-contract.test.mjs` imports the extension entry declared in `package.json` and uses a fake `ExtensionAPI` to check registration of `/analyseme`, the lifecycle hooks, and all six tools (five reads and one scan), including tool schemas and prompt guidance.
 
 ## Configuration TUI conformance
 
@@ -107,7 +94,7 @@ Expected result:
 
 ## Optional live Sonar smoke test
 
-Only run this manually when you intentionally want to test a real SonarQube/SonarCloud instance.
+Only run this manually when you intentionally want to read from a real SonarQube/SonarCloud instance. This procedure does not validate submission: do not call `analyseme_run_scan` during the read smoke test.
 
 Set placeholders locally without printing secret values:
 
@@ -127,14 +114,13 @@ PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e .
 Ask the agent to use AnalyseMe tools, for example:
 
 ```text
-Use analyseme_get_project_summary for the configured project.
-Use analyseme_list_issues with limit 5 for the configured project.
-Use analyseme_list_security_hotspots with limit 5 for the configured project.
+Use analyseme_get_project_summary for the configured project without running a scan.
+Use analyseme_list_issues with limit 5, then use analyseme_get_issue with a returned issue key if available.
+Use analyseme_list_security_hotspots with limit 5, then use analyseme_get_security_hotspot with a returned hotspot key if available.
 ```
 
 Safety expectations:
 
-- Tools only send GET requests to the configured Sonar URL.
-- Tools never mutate issues, hotspot status, assignments, comments, or project settings.
-- The raw `SONARQUBE_TOKEN` never appears in command output, tool output, details, logs, or screenshots.
-- Large responses include truncation notices and metadata.
+- The read tools issue GET requests; no scanner should start, and the reads do not change finding state or project settings.
+- Check that the raw `SONARQUBE_TOKEN` is not shown in command output, tool output, details, logs, or screenshots.
+- If output is truncated, look for a notice and truncation metadata. See [Interpreting results and failures](APPLICATION_SPEC.md#interpreting-results-and-failures).

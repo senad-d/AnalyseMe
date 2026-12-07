@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This is the canonical implementation backlog for follow-up AnalyseMe work. Keep tasks ordered, unchecked until validated, and focused on implementation changes that preserve the extension's read-only Sonar boundary.
+This is the implementation backlog for follow-up AnalyseMe work. Keep tasks ordered and unchecked until validated. Keep inspection read-only and analysis submission confined to the explicit scan tool.
 
 ## Task format
 
@@ -14,7 +14,7 @@ Each task must use `- [ ]`, include a clear reason for the work, and list concre
 
 #### Why
 
-SonarQube and SonarCloud versions can expose file locations through slightly different component, path, and text-range fields. Dedicated fixtures keep the agent-facing location output honest as the mapper evolves.
+SonarQube and SonarCloud versions can expose file locations through slightly different component, path, and text-range fields. The [existing fixture matrix](../docs/VALIDATION.md#sonar-api-compatibility-fixture-matrix) and `test/sonar-mapping.test.mjs` cover several known variants. Extend that coverage where the acceptance criteria below are not yet met.
 
 #### How to resolve
 
@@ -45,7 +45,7 @@ Default validation is intentionally offline, but maintainers still need a repeat
 
 - Documentation names the required environment variables without exposing example secrets.
 - The smoke matrix distinguishes mandatory offline validation from optional live checks.
-- The checklist covers all five `analyseme_*` tools and `/analyseme` command output.
+- The checklist covers all five read tools and `/analyseme` command output. It does not submit a new analysis.
 - `npm run format:check` passes.
 
 - [ ] Add release readiness checks for package provenance and workflow pinning

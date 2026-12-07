@@ -4,7 +4,7 @@ AnalyseMe is a Pi extension for SonarQube/SonarCloud analysis retrieval. Its rea
 
 ## Supported versions
 
-Security fixes target the latest published version once the package is released. Until then, treat the repository as pre-release software.
+Security fixes target the latest published version of [`@senad-d/analyseme`](https://www.npmjs.com/package/@senad-d/analyseme).
 
 ## Security model
 
@@ -16,12 +16,13 @@ AnalyseMe read behavior is intentionally read-only:
 - It does not mutate Sonar issues, hotspot status, assignments, comments, project settings, or repositories.
 - It does not send telemetry.
 
-The only write path is `analyseme_run_scan`:
+`analyseme_run_scan` is the only tool that submits a new analysis:
 
-- It runs the local `sonar-scanner` CLI (from `PATH` or `SONARQUBE_SCANNER_PATH`) in the project directory and uploads the analysis report to the configured Sonar URL.
-- The Sonar URL and token are passed to the scanner only through its environment (`SONAR_HOST_URL`, `SONAR_TOKEN`), never as command-line arguments.
-- Connection and credential scanner properties (`sonar.host.url`, `sonar.token`, `sonar.login`, `sonar.password`) are rejected from tool input, so a scan cannot be redirected to another server.
-- It still never mutates Sonar issues, hotspot status, assignments, comments, project settings, or repository files.
+- It launches a local scanner in the project directory. Use a trusted scanner executable and project configuration; the child process inherits Pi's environment.
+- AnalyseMe supplies the configured Sonar URL and token to the scanner as `SONAR_HOST_URL` and `SONAR_TOKEN`, not as command-line arguments. It rejects the scanner properties `sonar.host.url`, `sonar.token`, `sonar.login`, and `sonar.password` in tool input.
+- The tool does not directly edit files or call APIs to change finding or project settings. The scanner can write local work files, and processing a new analysis can change the findings the service reports.
+
+See the [scan contract](docs/APPLICATION_SPEC.md#submit-a-new-analysis) for inputs and result handling.
 
 ## Credentials
 
@@ -34,7 +35,7 @@ Configuration variables:
 - `SONARQUBE_BRANCH` — optional branch analysis scope.
 - `SONARQUBE_PULL_REQUEST` — optional pull request analysis scope; mutually exclusive with branch.
 - `SONARQUBE_ALLOW_INSECURE_HTTP` — optional explicit opt-in for local/trusted-development `http://` Sonar URLs only.
-- `SONARQUBE_SCANNER_PATH` — optional path to the `sonar-scanner` CLI binary used by `analyseme_run_scan`.
+- `SONARQUBE_SCANNER_PATH` — optional scanner executable override; see [scanner selection](docs/APPLICATION_SPEC.md#submit-a-new-analysis).
 
 AnalyseMe must never print, log, persist, or return the raw token in tool content, tool details, TUI output, errors, tests, or documentation examples. `/analyseme` shows token presence only in masked form.
 
@@ -44,7 +45,9 @@ AnalyseMe must never print, log, persist, or return the raw token in tool conten
 
 ## Network access
 
-Network access is limited to the configured SonarQube/SonarCloud URL. AnalyseMe rejects non-TLS `http://` Sonar URLs by default; `SONARQUBE_ALLOW_INSECURE_HTTP=true` is required to send tokens over HTTP for local/trusted development endpoints, and `/analyseme` surfaces that warning without printing token values. AnalyseMe uses Node `fetch` with abort support and does not shell out to `curl` or other commands for API calls. `analyseme_run_scan` is the one exception that spawns a local process: the `sonar-scanner` CLI, which itself uploads the analysis to the configured Sonar URL.
+AnalyseMe builds read requests for the configured SonarQube/SonarCloud origin and sends them using Node `fetch` with abort support. It does not shell out for API calls. Non-TLS `http://` Sonar URLs are rejected by default. For local or trusted development only, opt in with `SONARQUBE_ALLOW_INSECURE_HTTP=true` (also accepts `1`, `yes`, or `on`, case-insensitively). `/analyseme` warns that HTTP sends the token without TLS.
+
+For analysis submission, the scanner, not the extension's read client, makes the network requests.
 
 Default tests use mocked `fetch`; live Sonar credentials are not required for validation.
 
@@ -60,9 +63,8 @@ Open a private security advisory or contact the maintainer through the repositor
 
 Before changing runtime behavior, read:
 
-- `docs/PROJECT_DEFINITION_BRIEF.md`
-- `specs/spec-architecture.md`
-- `specs/spec-guidelines.md`
-- `specs/spec-tasks.md`
+- [Application specification](docs/APPLICATION_SPEC.md)
+- [Structure guide](docs/STRUCTURE.md)
+- [Contributing guide for repository development](https://github.com/senad-d/analyseme/blob/main/CONTRIBUTING.md)
 
 Do not weaken the read-only boundary of the read tools without an explicit design decision; `analyseme_run_scan` is the only sanctioned write path and must stay limited to submitting analyses.

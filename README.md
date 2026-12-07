@@ -32,7 +32,9 @@ AnalyseMe is a [Pi](https://pi.dev) extension that lets you and your coding agen
 - [If no results appear](#if-no-results-appear)
 - [Application documentation](#application-documentation)
 - [Installation](#installation)
+- [Development and Validation](#development-and-validation)
 - [Update and Uninstall](#update-and-uninstall)
+- [Publishing](#publishing)
 - [License](#license)
 
 ---
@@ -108,7 +110,7 @@ Source checkout:
 ```bash
 git clone https://github.com/senad-d/analyseme.git
 cd analyseme
-npm ci
+npm ci --ignore-scripts
 npm run validate
 pi --no-extensions -e .
 ```
@@ -117,32 +119,9 @@ pi --no-extensions -e .
 
 ## Development and Validation
 
-```bash
-npm ci
-npm run typecheck
-npm run lint
-npm run format:check
-npm run test
-npm run check:pack
-npm run validate
-npm run smoke:pi
-```
+Run `npm run validate` for the same offline checks as CI. Run `npm run smoke:pi` separately to check that Pi loads the extension and renders help and status with placeholder settings. See [Validation and smoke testing](docs/VALIDATION.md) for prerequisites, the checks included in CI, and the optional live read test.
 
-Isolated interactive smoke test:
-
-```bash
-PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e .
-```
-
-`npm run validate` includes type checking, linting, formatting checks, tests, package script checks, and package dry-run validation. CI runs the same validation chain.
-
-Project docs:
-
-- [`docs/STRUCTURE.md`](docs/STRUCTURE.md) — repository layout and boundaries.
-- [`docs/VALIDATION.md`](docs/VALIDATION.md) — validation and smoke-test details.
-- [`specs/spec-architecture.md`](specs/spec-architecture.md) — architecture plan.
-- [`specs/spec-guidelines.md`](specs/spec-guidelines.md) — implementation guidelines.
-- [`specs/spec-tasks.md`](specs/spec-tasks.md) — implementation task list.
+For repository conventions, see [Contributing](https://github.com/senad-d/analyseme/blob/main/CONTRIBUTING.md).
 
 ---
 
@@ -159,7 +138,9 @@ pi remove npm:@senad-d/analyseme -l       # remove project-local install
 
 ## Publishing
 
-AnalyseMe publishes to npm as `@senad-d/analyseme`.
+AnalyseMe publishes to npm as `@senad-d/analyseme`. For a release with npm provenance, update `CHANGELOG.md` and land the new package version and matching lockfile on the default branch. Run the **Publish to npm** workflow from that branch and choose `latest`, `next`, or `beta`. The workflow uses npm trusted publishing, checks that the version and release tag are new, runs validation, publishes with provenance, then pushes the annotated `v<version>` tag.
+
+The repository also has a separate local release script. Use it only from a clean checkout after updating `CHANGELOG.md`, and only if you intend to publish directly without the workflow's provenance step:
 
 ```bash
 npm login
@@ -167,7 +148,7 @@ npm whoami
 node scripts/publish-npm.mjs
 ```
 
-Run the publish script only from a clean working tree after updating `CHANGELOG.md`.
+The script prompts for a new version, validates the checkout, then updates the version, creates a release commit and tag, and publishes to npm. It prompts separately before pushing the branch and tag. Do not use both methods to publish the same version.
 
 ---
 

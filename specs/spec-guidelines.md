@@ -1,47 +1,26 @@
-# Plan: AnalyseMe Implementation Guidelines
+# AnalyseMe Implementation Guidelines
 
-## Task Description
-Define coding, packaging, documentation, testing, and security guidelines for future AnalyseMe implementation work.
-
-## Objective
-Give future implementation sessions clear rules for building AnalyseMe as a safe, read-only Pi extension for SonarQube/SonarCloud analysis retrieval.
-
-## Problem Statement
-AnalyseMe will handle credentials and external network calls. Without explicit guidelines, future changes could leak tokens, over-fetch data, mutate Sonar state, or create an extension that is hard for agents to use safely. These guidelines constrain the implementation while leaving feature work to a later session.
-
-## Solution Approach
-Use Pi extension best practices, local package conventions, and Sonar read-only boundaries as the standard for every future change. Keep code modular, tested, truncation-safe, and explicit about configuration and security behavior.
+Use these guidelines when changing AnalyseMe. Keep inspection read-only and analysis submission explicit. For the implemented behavior, see the [application specification](../docs/APPLICATION_SPEC.md) and [structure guide](../docs/STRUCTURE.md). Keep code modular, tested, truncation-safe, and explicit about configuration and security behavior.
 
 ## Relevant Files
 
-- `specs/spec-architecture.md` — architectural source of truth.
-- `specs/spec-tasks.md` — ordered future task list.
+- `specs/spec-architecture.md` — historical architecture proposal.
+- `specs/spec-tasks.md` — ordered follow-up task list.
 - `specs/spec-configuration-tui-design-standard.md` — mandatory visual standard for `/analyseme` TUI.
 - `docs/PROJECT_DEFINITION_BRIEF.md` — approved project definition.
 - `README.md` — user-facing setup and usage documentation.
 - `SECURITY.md` — security model and reporting process.
 - `package.json` — package identity, dependencies, scripts, and Pi manifest.
 - `src/extension.ts` — small extension entry point.
-- Future `src/config/`, `src/sonar/`, `src/tools/`, `src/commands/`, `src/ui/`, `src/utils/` modules.
+- `src/config/`, `src/sonar/`, `src/tools/`, `src/scan/`, `src/commands/`, `src/ui/`, `src/utils/` — runtime modules.
 - `test/` — unit and metadata tests.
 
-## Implementation Phases
+## Implementation and Release Discipline
 
-### Phase 1: Preparation Discipline
-- Keep all preparation changes non-functional.
-- Do not register real tools, commands, events, UI, network calls, file mutation, or config-loading runtime behavior in the preparation session.
-- Keep task spec checkboxes unchecked until future implementation work actually completes each task.
-
-### Phase 2: Feature Implementation Discipline
-- Implement one task at a time from `specs/spec-tasks.md`.
+- Implement one task at a time and mark it complete only after validation.
 - Add tests and documentation with each runtime feature.
 - Stop and ask when a Sonar API behavior, security decision, or output contract is ambiguous.
-
-### Phase 3: Release Discipline
-- Validate with `npm run validate`.
-- Run isolated smoke tests with `pi --no-extensions -e .`.
-- Verify package dry-run excludes `.env`, `.pi`, specs, caches, coverage, and tarballs.
-- Update changelog before any publish.
+- Follow the [validation guide](../docs/VALIDATION.md) and [publishing instructions](../README.md#publishing) before release.
 
 ## Coding Conventions
 
@@ -86,14 +65,7 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
 
 ## Configuration Rules
 
-- Required configuration:
-  - `SONARQUBE_URL`
-  - `SONARQUBE_TOKEN`
-- Optional configuration:
-  - `SONARQUBE_ORGANIZATION`
-  - `SONARQUBE_PROJECT_KEY`
-  - `SONARQUBE_BRANCH`
-  - `SONARQUBE_PULL_REQUEST`
+- See [Credentials](../SECURITY.md#credentials) for the supported settings and the [application specification](../docs/APPLICATION_SPEC.md#project-and-scope) for their precedence.
 - Local `.env` is for developer convenience. CI/GitHub Actions should provide environment variables from secrets.
 - Tool parameters may include `projectKey`; if omitted, resolve it from `SONARQUBE_PROJECT_KEY`, then `sonar-project.properties` `sonar.projectKey`.
 - `.git/config` remote names may be shown as diagnostics/suggestions only and must not be used as automatic Sonar project keys.
@@ -124,7 +96,7 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
 - Tool result `details` should include structured data for follow-up reasoning but no secrets.
 - Include `projectKey`, optional `organization`, Sonar endpoint origin without token, query/page metadata, and truncation metadata in `details`.
 - Prefer summaries and issue rows over raw JSON dumps.
-- For long issue or hotspot lists, return the first actionable results up to the limit, state how many are shown, and expose pagination metadata.
+- For issue or hotspot lists, request one page and filter its results. State how many are shown and expose pagination metadata; do not imply that filtering fills the page or changes the server total.
 - Truncate large strings, rule descriptions, code snippets, and aggregated outputs.
 - Sanitize terminal control sequences in external strings before TUI rendering.
 - Never let rendered TUI lines exceed terminal width.
@@ -140,7 +112,7 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
   - footer separator is ` • `,
   - values are right-aligned and styled by semantic type,
   - all lines fit width.
-- The TUI should show categories such as Connection, SonarCloud, Local `.env`, CI/GitHub Actions, Tools, and Security.
+- Keep the status panel focused on Connection, Project, and any actionable setup messages. Put expanded setup examples and tool usage in `/analyseme help`.
 - Values should be presence/status labels, not raw secrets.
 - Token value should be `present`/`not set` or a similarly safe masked label.
 - Read-only source/target line should make clear that the TUI writes nothing.
@@ -148,10 +120,9 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
 
 ## Documentation Rules
 
-- README must clearly label planned-but-not-yet-implemented features until they exist.
-- README must include local `.env` and GitHub Actions setup examples without real secrets.
-- SECURITY must document credential handling, network access, file access, no telemetry, and read-only Sonar behavior.
-- CHANGELOG should record preparation and later feature milestones.
+- Keep the README focused on setup and usage. Keep local `.env` and GitHub Actions examples in `/analyseme help`, without real secrets.
+- Document public inputs and outcomes in the application specification, and credential handling, network access, and file access in the security policy.
+- Record notable changes in the changelog.
 - Docs must avoid promising implemented runtime behavior until tests and validation prove it.
 - Keep repository references consistent with `https://github.com/senad-d/analyseme`.
 
@@ -183,15 +154,15 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
 - Treat Sonar issue messages, file paths, source snippets, and rule metadata as project-sensitive.
 - Do not send telemetry.
 - Do not persist retrieved Sonar data outside normal Pi session/tool result storage.
-- Do not write files, mutate repositories, or mutate Sonar state from AnalyseMe tools.
-- Do not execute shell commands.
-- Network access is limited to the configured Sonar URL.
+- Keep status and read tools free of file writes and Sonar mutations. Keep scan submission confined to `analyseme_run_scan`; the scanner can write local work files.
+- Do not execute shell commands for HTTP requests or launch the scanner through a shell.
+- Follow the [security policy](../SECURITY.md#security-model) for the read and scan boundaries.
 - Document that Pi packages run with full local permissions and should be installed only from trusted sources.
 
 ## Acceptance Criteria
 
 - Future implementation follows Pi extension/package docs.
-- Future tools are clear, read-only, truncation-safe, and schema-driven.
+- Tools are clear, truncation-safe, and schema-driven; read tools remain read-only.
 - Future `/analyseme` TUI follows the existing design standard.
 - Future config handling works both locally and in GitHub Actions without leaking secrets.
 - Future documentation and tests stay aligned with actual behavior.

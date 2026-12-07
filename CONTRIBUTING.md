@@ -1,28 +1,12 @@
 # Contributing to AnalyseMe
 
-AnalyseMe is a TypeScript Pi extension project for read-only SonarQube/SonarCloud analysis retrieval.
+AnalyseMe is a TypeScript Pi extension for inspecting existing SonarQube/SonarCloud findings and submitting a new analysis on request.
 
 ## Current status
 
-The repository contains implemented read-only AnalyseMe runtime surfaces:
+Start with the [application specification](docs/APPLICATION_SPEC.md) for the public command and tools, and the [structure guide](docs/STRUCTURE.md) for registration, lifecycle hooks and runtime data flow.
 
-- `/analyseme` read-only configuration/status TUI and `/analyseme help`
-- `analyseme_get_project_summary`
-- `analyseme_list_issues`
-- `analyseme_get_issue`
-- `analyseme_list_security_hotspots`
-- `analyseme_get_security_hotspot`
-- lightweight `session_start`/`session_shutdown` status hooks
-
-For design context and future work, start with:
-
-- `docs/PROJECT_DEFINITION_BRIEF.md`
-- `specs/spec-architecture.md`
-- `specs/spec-guidelines.md`
-- `specs/spec-tasks.md`
-- `specs/spec-configuration-tui-design-standard.md`
-
-Implement future work one checkbox at a time from current task specs in a separate implementation session.
+For changes, see the [implementation guidelines](specs/spec-guidelines.md), [follow-up tasks](specs/spec-tasks.md) and [configuration TUI design standard](specs/spec-configuration-tui-design-standard.md). The [original architecture proposal](specs/spec-architecture.md) is historical.
 
 ## Requirements
 
@@ -33,7 +17,7 @@ Implement future work one checkbox at a time from current task specs in a separa
 ## Development workflow
 
 ```bash
-npm install
+npm ci --ignore-scripts
 npm run validate
 ```
 
@@ -47,6 +31,8 @@ npm run check:pack
 pi --no-extensions -e .
 ```
 
+See the [validation guide](docs/VALIDATION.md) for the separate Pi smoke test and the [publishing instructions](README.md#publishing) for release workflows.
+
 ## Pull request checklist
 
 - Keep changes focused.
@@ -54,12 +40,8 @@ pi --no-extensions -e .
 - Add tests for implemented behavior.
 - Do not commit secrets, `.env`, `.pi/`, `node_modules/`, generated reports, coverage, or package tarballs.
 - Do not mark task checkboxes complete unless the task is actually implemented and validated.
-- Keep Sonar API behavior read-only unless an explicit approved design decision changes that boundary.
+- Keep inspection read-only and analysis submission confined to the explicit scan tool.
 
 ## Security expectations
 
-- Never print or log `SONARQUBE_TOKEN`.
-- Keep the implemented `/analyseme` TUI read-only.
-- Do not write `.env` from runtime code.
-- Do not call Sonar mutation APIs.
-- Do not use shell commands for Sonar HTTP requests.
+Follow the [security policy](SECURITY.md) for credentials, local files and network access. Keep the `/analyseme` status view read-only and use Node `fetch`, not shell commands, for Sonar API requests.
