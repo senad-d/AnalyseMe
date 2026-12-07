@@ -1,11 +1,11 @@
 # AnalyseMe Implementation Guidelines
 
-Use these guidelines when changing AnalyseMe. Keep inspection read-only and analysis submission explicit. For the implemented behavior, see the [application specification](../docs/APPLICATION_SPEC.md) and [structure guide](../docs/STRUCTURE.md). Keep code modular, tested, truncation-safe, and explicit about configuration and security behavior.
+Use these guidelines when changing AnalyseMe. Keep SonarQube/SonarCloud inspection read-only and analysis submission explicit. For the implemented behavior, see the [application specification](../docs/APPLICATION_SPEC.md) and [structure guide](../docs/STRUCTURE.md). Keep code modular, tested, truncation-safe, and explicit about configuration and security behavior.
 
 ## Relevant Files
 
-- `specs/spec-architecture.md` — historical architecture proposal.
-- `specs/spec-tasks.md` — ordered follow-up task list.
+- [`specs/spec-architecture.md`](spec-architecture.md) — historical architecture proposal.
+- [`specs/spec-tasks.md`](spec-tasks.md) — ordered follow-up task list.
 - `specs/spec-configuration-tui-design-standard.md` — mandatory visual standard for `/analyseme` TUI.
 - `docs/PROJECT_DEFINITION_BRIEF.md` — approved project definition.
 - `README.md` — user-facing setup and usage documentation.
@@ -17,10 +17,11 @@ Use these guidelines when changing AnalyseMe. Keep inspection read-only and anal
 
 ## Implementation and Release Discipline
 
-- Implement one task at a time and mark it complete only after validation.
+- Keep planning-only changes non-functional.
+- Implement one task at a time from `specs/spec-tasks.md` and mark it complete only when implementation and validation meet its acceptance criteria.
 - Add tests and documentation with each runtime feature.
 - Stop and ask when a Sonar API behavior, security decision, or output contract is ambiguous.
-- Follow the [validation guide](../docs/VALIDATION.md) and [publishing instructions](../README.md#publishing) before release.
+- Follow the [validation guide](../docs/VALIDATION.md) and [publishing instructions](../CONTRIBUTING.md#publishing) before release.
 
 ## Coding Conventions
 
@@ -65,8 +66,8 @@ Use these guidelines when changing AnalyseMe. Keep inspection read-only and anal
 
 ## Configuration Rules
 
-- See [Credentials](../SECURITY.md#credentials) for the supported settings and the [application specification](../docs/APPLICATION_SPEC.md#project-and-scope) for their precedence.
-- Local `.env` is for developer convenience. CI/GitHub Actions should provide environment variables from secrets.
+- See [Credentials](../SECURITY.md#credentials) for supported settings and [Project and scope](../docs/APPLICATION_SPEC.md#project-and-scope) for precedence.
+- Local `.env` is for developer convenience. CI/GitHub Actions should provide credentials from secrets.
 - Tool parameters may include `projectKey`; if omitted, resolve it from `SONARQUBE_PROJECT_KEY`, then `sonar-project.properties` `sonar.projectKey`.
 - `.git/config` remote names may be shown as diagnostics/suggestions only and must not be used as automatic Sonar project keys.
 - Tool parameter `organization`, when present, overrides `SONARQUBE_ORGANIZATION` for that tool call.
@@ -77,7 +78,7 @@ Use these guidelines when changing AnalyseMe. Keep inspection read-only and anal
 
 ## Sonar API Rules
 
-- Only call read-only SonarQube/SonarCloud REST APIs.
+- Use only read-only SonarQube/SonarCloud REST APIs in the read client. New analysis submission belongs only in the explicit scanner tool; see the [security policy](../SECURITY.md).
 - Do not call endpoints that change issue status, assign issues, add comments, set false positives, mark accepted, or update project settings.
 - Use token auth according to Sonar API expectations; keep implementation flexible for SonarQube and SonarCloud.
 - Normalize `SONARQUBE_URL` by trimming whitespace and removing trailing slashes.
@@ -120,9 +121,9 @@ Use these guidelines when changing AnalyseMe. Keep inspection read-only and anal
 
 ## Documentation Rules
 
-- Keep the README focused on setup and usage. Keep local `.env` and GitHub Actions examples in `/analyseme help`, without real secrets.
-- Document public inputs and outcomes in the application specification, and credential handling, network access, and file access in the security policy.
-- Record notable changes in the changelog.
+- Keep the README focused on setup and usage, and clearly label any features it mentions that are still planned. Point users to `/analyseme help` for local `.env` and GitHub Actions examples. Never include real secrets.
+- Document public inputs and outcomes in the application specification. Use the security policy for credential handling, network and file access, the absence of telemetry, and the boundary between read-only retrieval and scan submission.
+- Record notable changes and feature milestones in the changelog.
 - Docs must avoid promising implemented runtime behavior until tests and validation prove it.
 - Keep repository references consistent with `https://github.com/senad-d/analyseme`.
 
@@ -154,15 +155,15 @@ Use these guidelines when changing AnalyseMe. Keep inspection read-only and anal
 - Treat Sonar issue messages, file paths, source snippets, and rule metadata as project-sensitive.
 - Do not send telemetry.
 - Do not persist retrieved Sonar data outside normal Pi session/tool result storage.
-- Keep status and read tools free of file writes and Sonar mutations. Keep scan submission confined to `analyseme_run_scan`; the scanner can write local work files.
-- Do not execute shell commands for HTTP requests or launch the scanner through a shell.
-- Follow the [security policy](../SECURITY.md#security-model) for the read and scan boundaries.
+- Read tools and the status command must not write files or mutate repositories or Sonar state. Keep user-requested scan submission confined to `analyseme_run_scan`. The scanner can produce work files, but the tool must not directly change findings or project settings. See the [security policy](../SECURITY.md#security-model).
+- Do not execute shell commands. Start the scanner directly, without a shell.
+- Construct API request URLs against the configured Sonar origin.
 - Document that Pi packages run with full local permissions and should be installed only from trusted sources.
 
 ## Acceptance Criteria
 
 - Future implementation follows Pi extension/package docs.
-- Tools are clear, truncation-safe, and schema-driven; read tools remain read-only.
+- Tools are clear, truncation-safe, and schema-driven. Retrieval remains read-only, and scans run only on request.
 - Future `/analyseme` TUI follows the existing design standard.
 - Future config handling works both locally and in GitHub Actions without leaking secrets.
 - Future documentation and tests stay aligned with actual behavior.

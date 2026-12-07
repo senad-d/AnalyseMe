@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This is the implementation backlog for follow-up AnalyseMe work. Keep tasks ordered and unchecked until validated. Keep inspection read-only and analysis submission confined to the explicit scan tool.
+This is the canonical implementation backlog for follow-up AnalyseMe work. Keep tasks ordered and unchecked until validated. Keep inspection read-only and submission confined to the [explicit scan tool](../docs/APPLICATION_SPEC.md#submit-a-new-analysis).
 
 ## Task format
 
