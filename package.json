@@ -60,6 +60,11 @@
     "@earendil-works/pi-tui": "*",
     "typebox": "*"
   },
+  "overrides": {
+    "@earendil-works/pi-coding-agent": {
+      "minimatch@11.0.9": "11.0.10"
+    }
+  },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "^1.4.0",
     "@earendil-works/pi-tui": "^1.4.0",
