@@ -4,7 +4,7 @@ AnalyseMe is a Pi extension for SonarQube/SonarCloud analysis retrieval. Its rea
 
 ## Supported versions
 
-Security fixes target the latest published version once the package is released. Until then, treat the repository as pre-release software.
+Security fixes target the latest published version.
 
 ## Security model
 
@@ -18,10 +18,9 @@ AnalyseMe read behavior is intentionally read-only:
 
 The only write path is `analyseme_run_scan`:
 
-- It runs the local `sonar-scanner` CLI (from `PATH` or `SONARQUBE_SCANNER_PATH`) in the project directory and uploads the analysis report to the configured Sonar URL.
-- The Sonar URL and token are passed to the scanner only through its environment (`SONAR_HOST_URL`, `SONAR_TOKEN`), never as command-line arguments.
-- Connection and credential scanner properties (`sonar.host.url`, `sonar.token`, `sonar.login`, `sonar.password`) are rejected from tool input, so a scan cannot be redirected to another server.
-- It still never mutates Sonar issues, hotspot status, assignments, comments, project settings, or repository files.
+- It starts a local scanner in the project directory to submit analysis. The scanner can write local work files, including `.scannerwork/`. The extension does not edit source or configuration or directly change issue or hotspot state.
+- AnalyseMe supplies the configured Sonar URL and token in the scanner environment (`SONAR_HOST_URL`, `SONAR_TOKEN`), not as command-line arguments. The tool rejects `sonar.host.url`, `sonar.token`, `sonar.login`, and `sonar.password` in extra properties. Do not put credentials in any extra property: the scanner arguments are returned in tool details.
+- The scanner runs without a shell and inherits Pi's process environment. Use a trusted scanner executable and project configuration; the child is not sandboxed. See [scan setup and results](docs/APPLICATION_SPEC.md#submit-a-new-analysis).
 
 ## Credentials
 
@@ -34,7 +33,7 @@ Configuration variables:
 - `SONARQUBE_BRANCH` — optional branch analysis scope.
 - `SONARQUBE_PULL_REQUEST` — optional pull request analysis scope; mutually exclusive with branch.
 - `SONARQUBE_ALLOW_INSECURE_HTTP` — optional explicit opt-in for local/trusted-development `http://` Sonar URLs only.
-- `SONARQUBE_SCANNER_PATH` — optional path to the `sonar-scanner` CLI binary used by `analyseme_run_scan`.
+- `SONARQUBE_SCANNER_PATH` — optional process environment setting for the scanner executable. It is not read from `.env`.
 
 AnalyseMe must never print, log, persist, or return the raw token in tool content, tool details, TUI output, errors, tests, or documentation examples. `/analyseme` shows token presence only in masked form.
 
@@ -44,7 +43,7 @@ AnalyseMe must never print, log, persist, or return the raw token in tool conten
 
 ## Network access
 
-Network access is limited to the configured SonarQube/SonarCloud URL. AnalyseMe rejects non-TLS `http://` Sonar URLs by default; `SONARQUBE_ALLOW_INSECURE_HTTP=true` is required to send tokens over HTTP for local/trusted development endpoints, and `/analyseme` surfaces that warning without printing token values. AnalyseMe uses Node `fetch` with abort support and does not shell out to `curl` or other commands for API calls. `analyseme_run_scan` is the one exception that spawns a local process: the `sonar-scanner` CLI, which itself uploads the analysis to the configured Sonar URL.
+The read client builds GET requests against the configured SonarQube/SonarCloud origin. It uses Node `fetch` with abort support, not a shell command. AnalyseMe rejects non-TLS `http://` Sonar URLs by default. For local or trusted development only, opt in with `SONARQUBE_ALLOW_INSECURE_HTTP=true`; `/analyseme` warns that the token will travel without TLS. The scanner, not the read client, makes the requests for analysis submission.
 
 Default tests use mocked `fetch`; live Sonar credentials are not required for validation.
 
@@ -60,9 +59,8 @@ Open a private security advisory or contact the maintainer through the repositor
 
 Before changing runtime behavior, read:
 
-- `docs/PROJECT_DEFINITION_BRIEF.md`
-- `specs/spec-architecture.md`
-- `specs/spec-guidelines.md`
-- `specs/spec-tasks.md`
+- [Application specification](docs/APPLICATION_SPEC.md)
+- [Structure guide](docs/STRUCTURE.md)
+- [Implementation guidelines](https://github.com/senad-d/analyseme/blob/main/specs/spec-guidelines.md)
 
 Do not weaken the read-only boundary of the read tools without an explicit design decision; `analyseme_run_scan` is the only sanctioned write path and must stay limited to submitting analyses.

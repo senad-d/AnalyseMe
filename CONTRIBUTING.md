@@ -1,28 +1,15 @@
 # Contributing to AnalyseMe
 
-AnalyseMe is a TypeScript Pi extension project for read-only SonarQube/SonarCloud analysis retrieval.
+AnalyseMe is a TypeScript Pi extension for reading SonarQube/SonarCloud results and explicitly submitting a new analysis with a local scanner.
 
-## Current status
+## Current behavior and design
 
-The repository contains implemented read-only AnalyseMe runtime surfaces:
+- [Application specification](docs/APPLICATION_SPEC.md) — `/analyseme`, the five read tools, and the explicit scan tool.
+- [Structure guide](docs/STRUCTURE.md) — how command, tool, and lifecycle registrations work.
+- [Implementation guidelines](specs/spec-guidelines.md) and [TUI design standard](specs/spec-configuration-tui-design-standard.md) — conventions for changes.
+- [Implementation backlog](specs/spec-tasks.md) — follow-up work. Implement one task at a time.
 
-- `/analyseme` read-only configuration/status TUI and `/analyseme help`
-- `analyseme_get_project_summary`
-- `analyseme_list_issues`
-- `analyseme_get_issue`
-- `analyseme_list_security_hotspots`
-- `analyseme_get_security_hotspot`
-- lightweight `session_start`/`session_shutdown` status hooks
-
-For design context and future work, start with:
-
-- `docs/PROJECT_DEFINITION_BRIEF.md`
-- `specs/spec-architecture.md`
-- `specs/spec-guidelines.md`
-- `specs/spec-tasks.md`
-- `specs/spec-configuration-tui-design-standard.md`
-
-Implement future work one checkbox at a time from current task specs in a separate implementation session.
+The [original architecture plan](specs/spec-architecture.md) is historical, not a description of the current runtime.
 
 ## Requirements
 
@@ -33,19 +20,11 @@ Implement future work one checkbox at a time from current task specs in a separa
 ## Development workflow
 
 ```bash
-npm install
+npm ci --ignore-scripts
 npm run validate
 ```
 
-Useful commands:
-
-```bash
-npm run typecheck
-npm run lint
-npm run test
-npm run check:pack
-pi --no-extensions -e .
-```
+See [Validation and smoke testing](docs/VALIDATION.md) for individual checks and the isolated Pi smoke test.
 
 ## Pull request checklist
 
@@ -62,4 +41,18 @@ pi --no-extensions -e .
 - Keep the implemented `/analyseme` TUI read-only.
 - Do not write `.env` from runtime code.
 - Do not call Sonar mutation APIs.
-- Do not use shell commands for Sonar HTTP requests.
+- Do not use shell commands for Sonar HTTP requests. Keep scanner execution explicit and separate from the read tools; see the [security policy](SECURITY.md).
+
+## Publishing
+
+Use the manually dispatched [Publish to npm](.github/workflows/publish.yml) workflow for a release with provenance. Update `CHANGELOG.md` and the package version in `package.json` and `package-lock.json` before dispatching it from the default branch. The workflow uses npm trusted publishing in the GitHub `npm` environment. Choose `latest` (the default), `next`, or `beta` as the dist-tag. The workflow checks that the npm version and remote `v<version>` tag are new, runs `npm run validate`, publishes, then creates and pushes the Git tag.
+
+The [local publish script](scripts/publish-npm.mjs) is a separate path without the workflow's provenance option. Use it only from a clean working tree after updating `CHANGELOG.md`:
+
+```bash
+npm login
+npm whoami
+node scripts/publish-npm.mjs
+```
+
+The script prompts for a new version, validates the checkout, runs `npm version` to update the manifests and make a release commit and tag, and publishes before asking whether to push. Don't use both paths for the same version.

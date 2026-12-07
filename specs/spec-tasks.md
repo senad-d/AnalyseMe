@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This is the canonical implementation backlog for follow-up AnalyseMe work. Keep tasks ordered, unchecked until validated, and focused on implementation changes that preserve the extension's read-only Sonar boundary.
+This is the canonical implementation backlog for follow-up AnalyseMe work. Keep tasks ordered and unchecked until validated. Preserve the [boundary between read-only retrieval and explicit scan submission](../docs/APPLICATION_SPEC.md).
 
 ## Task format
 
@@ -45,7 +45,7 @@ Default validation is intentionally offline, but maintainers still need a repeat
 
 - Documentation names the required environment variables without exposing example secrets.
 - The smoke matrix distinguishes mandatory offline validation from optional live checks.
-- The checklist covers all five `analyseme_*` tools and `/analyseme` command output.
+- The checklist covers the five read tools and `/analyseme` command output. It does not submit a new analysis.
 - `npm run format:check` passes.
 
 - [ ] Add release readiness checks for package provenance and workflow pinning

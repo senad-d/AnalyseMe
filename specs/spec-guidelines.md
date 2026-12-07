@@ -4,7 +4,7 @@
 Define coding, packaging, documentation, testing, and security guidelines for future AnalyseMe implementation work.
 
 ## Objective
-Give future implementation sessions clear rules for building AnalyseMe as a safe, read-only Pi extension for SonarQube/SonarCloud analysis retrieval.
+Give implementation sessions clear rules for keeping SonarQube/SonarCloud retrieval read-only and analysis submission explicit.
 
 ## Problem Statement
 AnalyseMe will handle credentials and external network calls. Without explicit guidelines, future changes could leak tokens, over-fetch data, mutate Sonar state, or create an extension that is hard for agents to use safely. These guidelines constrain the implementation while leaving feature work to a later session.
@@ -14,7 +14,7 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
 
 ## Relevant Files
 
-- `specs/spec-architecture.md` — architectural source of truth.
+- [`docs/STRUCTURE.md`](../docs/STRUCTURE.md) — current runtime architecture. [`specs/spec-architecture.md`](spec-architecture.md) is the original plan.
 - `specs/spec-tasks.md` — ordered future task list.
 - `specs/spec-configuration-tui-design-standard.md` — mandatory visual standard for `/analyseme` TUI.
 - `docs/PROJECT_DEFINITION_BRIEF.md` — approved project definition.
@@ -22,15 +22,14 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
 - `SECURITY.md` — security model and reporting process.
 - `package.json` — package identity, dependencies, scripts, and Pi manifest.
 - `src/extension.ts` — small extension entry point.
-- Future `src/config/`, `src/sonar/`, `src/tools/`, `src/commands/`, `src/ui/`, `src/utils/` modules.
+- `src/config/`, `src/sonar/`, `src/tools/`, `src/scan/`, `src/commands/`, `src/ui/`, `src/utils/` — runtime modules.
 - `test/` — unit and metadata tests.
 
 ## Implementation Phases
 
 ### Phase 1: Preparation Discipline
-- Keep all preparation changes non-functional.
-- Do not register real tools, commands, events, UI, network calls, file mutation, or config-loading runtime behavior in the preparation session.
-- Keep task spec checkboxes unchecked until future implementation work actually completes each task.
+- Keep planning-only changes non-functional.
+- Keep task spec checkboxes unchecked until implementation and validation meet the acceptance criteria.
 
 ### Phase 2: Feature Implementation Discipline
 - Implement one task at a time from `specs/spec-tasks.md`.
@@ -94,7 +93,9 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
   - `SONARQUBE_PROJECT_KEY`
   - `SONARQUBE_BRANCH`
   - `SONARQUBE_PULL_REQUEST`
-- Local `.env` is for developer convenience. CI/GitHub Actions should provide environment variables from secrets.
+  - `SONARQUBE_ALLOW_INSECURE_HTTP` (explicit opt-in; use only for local or trusted development)
+  - `SONARQUBE_SCANNER_PATH` (process environment only)
+- Local `.env` is for developer convenience. CI/GitHub Actions should provide credentials from secrets. See [configuration and scope](../docs/APPLICATION_SPEC.md#project-and-scope) for precedence.
 - Tool parameters may include `projectKey`; if omitted, resolve it from `SONARQUBE_PROJECT_KEY`, then `sonar-project.properties` `sonar.projectKey`.
 - `.git/config` remote names may be shown as diagnostics/suggestions only and must not be used as automatic Sonar project keys.
 - Tool parameter `organization`, when present, overrides `SONARQUBE_ORGANIZATION` for that tool call.
@@ -105,7 +106,7 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
 
 ## Sonar API Rules
 
-- Only call read-only SonarQube/SonarCloud REST APIs.
+- Use only read-only SonarQube/SonarCloud REST APIs in the read client. New analysis submission belongs only in the explicit scanner tool; see the [security policy](../SECURITY.md).
 - Do not call endpoints that change issue status, assign issues, add comments, set false positives, mark accepted, or update project settings.
 - Use token auth according to Sonar API expectations; keep implementation flexible for SonarQube and SonarCloud.
 - Normalize `SONARQUBE_URL` by trimming whitespace and removing trailing slashes.
@@ -149,8 +150,8 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
 ## Documentation Rules
 
 - README must clearly label planned-but-not-yet-implemented features until they exist.
-- README must include local `.env` and GitHub Actions setup examples without real secrets.
-- SECURITY must document credential handling, network access, file access, no telemetry, and read-only Sonar behavior.
+- README must point users to `/analyseme help` for local `.env` and GitHub Actions examples. Never include real secrets.
+- SECURITY must document credential handling, network access, file access, no telemetry, and the boundary between read-only retrieval and scan submission.
 - CHANGELOG should record preparation and later feature milestones.
 - Docs must avoid promising implemented runtime behavior until tests and validation prove it.
 - Keep repository references consistent with `https://github.com/senad-d/analyseme`.
@@ -183,15 +184,15 @@ Use Pi extension best practices, local package conventions, and Sonar read-only 
 - Treat Sonar issue messages, file paths, source snippets, and rule metadata as project-sensitive.
 - Do not send telemetry.
 - Do not persist retrieved Sonar data outside normal Pi session/tool result storage.
-- Do not write files, mutate repositories, or mutate Sonar state from AnalyseMe tools.
-- Do not execute shell commands.
-- Network access is limited to the configured Sonar URL.
+- Read tools and the status command must not write files or mutate repositories or Sonar state. A user-requested scan can submit an analysis and produce scanner work files; it must not directly change findings or project settings.
+- Do not execute shell commands. Start the scanner directly, without a shell.
+- Construct API request URLs against the configured Sonar origin.
 - Document that Pi packages run with full local permissions and should be installed only from trusted sources.
 
 ## Acceptance Criteria
 
 - Future implementation follows Pi extension/package docs.
-- Future tools are clear, read-only, truncation-safe, and schema-driven.
+- Tools are clear, truncation-safe, and schema-driven. Retrieval remains read-only, and scans run only on request.
 - Future `/analyseme` TUI follows the existing design standard.
 - Future config handling works both locally and in GitHub Actions without leaking secrets.
 - Future documentation and tests stay aligned with actual behavior.

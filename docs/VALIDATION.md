@@ -1,12 +1,13 @@
 # AnalyseMe Validation and Smoke Testing
 
-Default validation is offline and does not require live SonarQube/SonarCloud credentials.
+Once dependencies are installed, validation runs offline and does not require live SonarQube/SonarCloud credentials.
 
 ## Default validation
 
-Run from the repository root:
+Run from the repository root. CI uses Node.js 22.19.0:
 
 ```bash
+npm ci --ignore-scripts
 npm run validate
 ```
 
@@ -19,7 +20,7 @@ This runs:
 - `npm run check`
 - `npm run check:pack`
 
-The tests mock Sonar API responses. Do not add live Sonar credentials to default tests. CI runs the same `npm run validate` chain, so formatting regressions fail pull-request validation.
+The tests mock Sonar API responses and use a fake scanner for scan-tool tests. Do not add live Sonar credentials to default tests. CI runs the same validation chain; the Pi smoke test below is separate.
 
 ## Package contents check
 
@@ -58,12 +59,20 @@ PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e <repo-root> --no-se
 Expected result:
 
 - Pi loads the local AnalyseMe extension without other configured extensions.
-- `/analyseme help` returns setup text and the five public tool names.
+- `/analyseme help` returns setup text and lists the five read tools and `analyseme_run_scan`. The smoke script asserts the five read-tool names in that text.
 - `/analyseme` returns masked read-only configuration/status output.
 - Placeholder Sonar values are used; no live Sonar credentials or network access are required.
 - The placeholder token is not printed.
 
-Pi does not currently expose a stable non-interactive CLI command for machine-readable tool registry discovery in this validation path. `test/public-surface-contract.test.mjs` loads `package.json` `pi.extensions`, imports the real exported extension factory, and uses a narrow fake `ExtensionAPI` to assert `/analyseme`, lifecycle hooks, and all five `analyseme_*` tool registrations with schemas and prompt guidance. The remaining follow-up is to replace or supplement this harness with a real Pi CLI/RPC registry inspection once Pi exposes one for smoke tests; `npm run smoke:pi` continues to verify the isolated Pi load path and command behavior.
+The smoke script checks help and status output, not the live tool registry, and does not run a scan. Separately, `test/public-surface-contract.test.mjs` imports the extension entry from `package.json` and uses a fake `ExtensionAPI` to verify `/analyseme`, both lifecycle hooks, and all six tool registrations with schemas and prompt guidance. Checking the registry through Pi itself, rather than the fake API, remains a follow-up.
+
+For an interactive check, start Pi from the repository root:
+
+```bash
+PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e .
+```
+
+Run `/analyseme` to check the read-only status panel and `/analyseme help` to check the setup guidance. Neither command should print a token.
 
 ## Configuration TUI conformance
 
@@ -86,28 +95,9 @@ The offline fixture matrix lives under `test/fixtures/sonar-api/` and is exercis
 
 Known unsupported or unverified variants: live server compatibility across every SonarQube/SonarCloud release, private plugin-specific fields, deprecated mutation endpoints, and payloads that omit required issue or hotspot keys.
 
-For an interactive smoke check, run:
-
-```bash
-PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e .
-```
-
-Then try:
-
-```text
-/analyseme
-/analyseme help
-```
-
-Expected result:
-
-- `/analyseme` shows read-only masked configuration/status output.
-- `/analyseme help` shows setup guidance.
-- No token value is printed.
-
 ## Optional live Sonar smoke test
 
-Only run this manually when you intentionally want to test a real SonarQube/SonarCloud instance.
+Only run this manually when you intentionally want to test reads against a real SonarQube/SonarCloud instance. Do not invoke `analyseme_run_scan` for this check: it [submits a new analysis](APPLICATION_SPEC.md#submit-a-new-analysis).
 
 Set placeholders locally without printing secret values:
 
@@ -134,7 +124,6 @@ Use analyseme_list_security_hotspots with limit 5 for the configured project.
 
 Safety expectations:
 
-- Tools only send GET requests to the configured Sonar URL.
-- Tools never mutate issues, hotspot status, assignments, comments, or project settings.
-- The raw `SONARQUBE_TOKEN` never appears in command output, tool output, details, logs, or screenshots.
-- Large responses include truncation notices and metadata.
+- The read tools send GET requests and do not change issues, hotspot status, assignments, comments, or project settings.
+- Check that the raw `SONARQUBE_TOKEN` does not appear in command output, tool output, details, logs, or screenshots.
+- When rendered output is truncated, check for a notice and truncation metadata.
