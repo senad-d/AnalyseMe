@@ -32,7 +32,9 @@ AnalyseMe is a [Pi](https://pi.dev) extension that lets you and your coding agen
 - [If no results appear](#if-no-results-appear)
 - [Application documentation](#application-documentation)
 - [Installation](#installation)
+- [Development and Validation](#development-and-validation)
 - [Update and Uninstall](#update-and-uninstall)
+- [Publishing](#publishing)
 - [License](#license)
 
 ---
@@ -52,7 +54,7 @@ AnalyseMe is a [Pi](https://pi.dev) extension that lets you and your coding agen
    ```
 
 3. Enter `/analyseme help` in Pi to look up the exact setting names. Help works without credentials or network access. Enter `/analyseme` to see what is already configured locally.
-4. Set the analysis service's HTTPS address, a token with read access, and a default project key if the repository doesn't supply one. Set the organization if your project requires it. Use a local `.env` in the repository, or export the settings and restart Pi from that shell. Nonempty shell settings take precedence over `.env`.
+4. Set your SonarQube or SonarCloud HTTPS address, a token with read access, and a default project key if the repository doesn't supply one. Set the organization if your project requires it. Use a local `.env` in the repository, or export the settings and restart Pi from that shell. Nonblank environment settings take precedence over `.env`.
 5. Open `/analyseme` again. **Ready** means the local configuration has the required settings and a default project key. It does not mean the service is reachable, the project exists remotely, or the token has access. The status view is read-only. Press `q` to close it.
 
 ---
@@ -69,7 +71,7 @@ To inspect a security hotspot instead, ask Pi to list hotspots that need review,
 
 The read tools retrieve existing results; they don't analyze your current working tree. To inspect a specific branch or pull request, tell Pi which one to use for the summary, list, and detail. Use a branch **or** a pull request, not both.
 
-You don't need a scanner to read results. Only ask Pi to run `analyseme_run_scan` when you intend to submit a new analysis. It runs a local scanner and sends the analysis to the configured service; the service may still be processing it after the scanner finishes.
+You don't need a scanner to read results. Only ask Pi to run `analyseme_run_scan` when you intend to submit a new analysis. See [Submit a new analysis](docs/APPLICATION_SPEC.md#submit-a-new-analysis) for permissions, scanner setup, and when to expect fresh results.
 
 ---
 
@@ -108,7 +110,7 @@ Source checkout:
 ```bash
 git clone https://github.com/senad-d/analyseme.git
 cd analyseme
-npm ci
+npm ci --ignore-scripts
 npm run validate
 pi --no-extensions -e .
 ```
@@ -117,32 +119,7 @@ pi --no-extensions -e .
 
 ## Development and Validation
 
-```bash
-npm ci
-npm run typecheck
-npm run lint
-npm run format:check
-npm run test
-npm run check:pack
-npm run validate
-npm run smoke:pi
-```
-
-Isolated interactive smoke test:
-
-```bash
-PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e .
-```
-
-`npm run validate` includes type checking, linting, formatting checks, tests, package script checks, and package dry-run validation. CI runs the same validation chain.
-
-Project docs:
-
-- [`docs/STRUCTURE.md`](docs/STRUCTURE.md) — repository layout and boundaries.
-- [`docs/VALIDATION.md`](docs/VALIDATION.md) — validation and smoke-test details.
-- [`specs/spec-architecture.md`](specs/spec-architecture.md) — architecture plan.
-- [`specs/spec-guidelines.md`](specs/spec-guidelines.md) — implementation guidelines.
-- [`specs/spec-tasks.md`](specs/spec-tasks.md) — implementation task list.
+Use Node.js 22.19.0 or later. CI runs `npm run validate`; `npm run smoke:pi` is a separate check that loads the extension in Pi. See [Validation and smoke testing](docs/VALIDATION.md) for what each check covers and how to run it.
 
 ---
 
@@ -159,15 +136,7 @@ pi remove npm:@senad-d/analyseme -l       # remove project-local install
 
 ## Publishing
 
-AnalyseMe publishes to npm as `@senad-d/analyseme`.
-
-```bash
-npm login
-npm whoami
-node scripts/publish-npm.mjs
-```
-
-Run the publish script only from a clean working tree after updating `CHANGELOG.md`.
+AnalyseMe publishes to npm as `@senad-d/analyseme`. For releases, see the [maintainer publishing instructions](https://github.com/senad-d/analyseme/blob/main/CONTRIBUTING.md#publishing).
 
 ---
 

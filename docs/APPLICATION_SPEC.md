@@ -29,7 +29,7 @@ Every tool accepts these optional strings. Values are trimmed; blank strings are
 | --- | --- |
 | `projectKey` | Explicit argument, then the configured default, then the project key from the project properties file in Pi’s working directory. Git remote names are diagnostic only: they never supply the key. |
 | `organization` | Explicit argument, then the configured organization, if any. |
-| `branch` or `pullRequest` | One explicit scope, then one configured scope, then a scope detected from the execution context if available, otherwise the default project scope. Pass a pull request identifier as a string. |
+| `branch` or `pullRequest` | One explicit scope, then one configured scope, then a scope detected from GitHub Actions context if available, otherwise the default project scope. Pass a pull request identifier as a string. |
 
 `branch` and `pullRequest` are mutually exclusive. A valid explicit scope replaces the configured scope for that call; it cannot repair invalid local configuration, including a configuration that sets both scopes. Omitting both arguments allows the fallback order above; it does not force the default scope. The status screen shows configured scope, not the scope a particular tool call will resolve.
 
@@ -43,7 +43,7 @@ All five reads accept the [shared project and scope arguments](#project-and-scop
 | --- | --- | --- |
 | `analyseme_get_project_summary` | None. | `summary`: quality gate status, analysis date and project metrics such as coverage, duplication and finding counts, when returned. Missing status or measures are not a passing gate or zero metrics. |
 | `analyseme_list_issues` | Optional `page`, `limit` (see below). | `issues`: one page of active issue summaries, with keys, available severity or impact, status, rule and location. Excludes non-active signals such as false-positive, ignored, accepted, resolved or closed. |
-| `analyseme_get_issue` | Required nonblank `issueKey` string. | `issue`: matching record with available locations, flows, source snippets, rule metadata and rule guidance. `links` can include issue and rule links. If the snippet request fails, the tool can try a source window around the reported line. |
+| `analyseme_get_issue` | Required nonblank `issueKey` string. | `issue`: matching record with available locations, flows, source snippets, rule metadata and rule guidance. `links` can include issue and rule links. If the snippet request yields no source payload, the tool can try a source window around the reported line. |
 | `analyseme_list_security_hotspots` | Optional `page`, `limit` (see below). | `hotspots`: one page of hotspot summaries that still need review, with keys, available review status, vulnerability probability, security category and location. Excludes reviewed, safe, fixed and acknowledged signals. |
 | `analyseme_get_security_hotspot` | Required nonblank `hotspotKey` string. | `hotspot`: matching record with available locations, flows, source context and service-provided risk, vulnerability and fix guidance. `links` can include a project hotspot link. |
 
@@ -51,19 +51,19 @@ For either list, `page` is an integer starting at **1** (default **1**), and `li
 
 ## Submit a new analysis
 
-`analyseme_run_scan` requires a [resolved project key and connection settings](#project-and-scope), a local scanner executable, and permission to submit analysis to the configured service. The scanner is picked from the process environment’s scanner-path setting (see `/analyseme help`) or found on `PATH`. AnalyseMe does not install it automatically.
+`analyseme_run_scan` requires a [resolved project key and connection settings](#project-and-scope), a local scanner executable, and permission to submit analysis to the configured service. Set `SONARQUBE_SCANNER_PATH` in the process environment (not in `.env`) to select an executable. Otherwise the tool runs `sonar-scanner` from `PATH`. AnalyseMe does not install it automatically.
 
 The tool starts the scanner in Pi’s working directory and uses the configured connection to submit a new analysis. The scanner can create local work files. The tool does not edit source or configuration, assign or close findings, or mark hotspots reviewed. Reads never invoke it.
 
 | Additional optional input | Type and default | Behavior |
 | --- | --- | --- |
-| `properties` | Array of `key=value` strings; no extras by default. | Passes extra properties to the scanner. Start each key with a letter and use only letters, digits, `.`, `_` or `-` before `=`. The connection URL, token, login and password properties are reserved and rejected; use the configured connection. AnalyseMe appends the project, organization and scope values it resolves after the extra properties. |
-| `waitForQualityGate` | Boolean; `false`. | Set to `true` to ask the scanner to wait for the service to process the analysis and fail the scan if the quality gate fails. |
+| `properties` | Array of `key=value` strings; no extras by default. | Passes extra properties to the scanner. Start each key with a letter and use only letters, digits, `.`, `_` or `-` before `=`. AnalyseMe rejects the reserved connection properties `sonar.host.url`, `sonar.token`, `sonar.login`, and `sonar.password`. Do not include secrets in extras: `details.scanner.args` lists the arguments. AnalyseMe appends the project, organization and scope values it resolves after the extra properties. |
+| `waitForQualityGate` | Boolean; `false`. | Set to `true` to add `sonar.qualitygate.wait=true`, asking the scanner to wait for processing and fail the scan if the quality gate fails. When omitted or `false`, this option does not override the scanner’s wait setting, including a value passed in `properties`. |
 | `timeoutSeconds` | Integer from **10 to 3600**; **600**. | Time limit in seconds before AnalyseMe stops the scanner. This limits the local process, not any processing already started by the service. |
 
 `details.succeeded` reflects scanner exit code zero. `details.execution` reports the exit code, signal, timeout flag and duration. `details.log` contains a bounded, sanitized log tail with the configured token redacted. The result distinguishes a timeout or nonzero exit from a launch error: a completed process produces a result even if it failed; invalid inputs or failure to start the scanner raise an error.
 
-On a zero exit the tool reports scanner metadata from `.scannerwork/report-task.txt` if readable. `details.reportTask` and `details.links` can give the analysis dashboard and processing task; if the file is missing or unreadable, a warning accompanies the successful exit. When the scanner does not wait for the gate (the default), a successful exit does not mean the service has finished processing the analysis. Wait for the reported task to finish before treating a subsequent read as fresh.
+On a zero exit the tool reports scanner metadata from `.scannerwork/report-task.txt` if readable. `details.reportTask` and `details.links` can give the analysis dashboard and processing task; if the file is missing or unreadable, a warning accompanies the successful exit. The upload confirmation shown in the tool text is based on reading that local file: AnalyseMe does not check its freshness or query the server for task status. When the scanner does not wait for the gate, wait for the server to finish processing the new analysis before treating a subsequent read as fresh.
 
 ## Interpreting results and failures
 
