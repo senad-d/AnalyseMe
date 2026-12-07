@@ -4,7 +4,7 @@ Once dependencies are installed, validation runs offline and does not require li
 
 ## Default validation
 
-Run from the repository root. CI uses Node.js 22.19.0:
+Run from the repository root with Node.js 22.19.0 or later. CI uses 22.19.0:
 
 ```bash
 npm ci --ignore-scripts
@@ -20,7 +20,7 @@ This runs:
 - `npm run check`
 - `npm run check:pack`
 
-The tests mock Sonar API responses and use a fake scanner for scan-tool tests. Do not add live Sonar credentials to default tests. CI runs the same validation chain; the Pi smoke test below is separate.
+The tests mock Sonar API responses and use local scanner stand-ins. They do not submit an analysis or require an installed SonarScanner. Do not add live Sonar credentials to default tests. CI runs the same validation chain; the Pi smoke test below is separate.
 
 ## Package contents check
 
@@ -30,36 +30,22 @@ Run:
 npm run check:pack
 ```
 
-The package dry-run must not include:
-
-- `.env` or `.env.*`
-- `.pi/`
-- `specs/`
-- local caches such as `.cache/`, `.local/`, `.trivycache/`
-- generated reports or coverage
-- build output
-- npm tarballs (`*.tgz`)
-- `node_modules/`
+`package.json` lists the files intended for distribution. `check:pack` prints the actual dry-run contents and rejects environment files at the package root, `.pi/`, planning specs, `node_modules/`, local caches, generated reports and coverage directories, tarballs, and certain OS/editor artifacts.
 
 ## Isolated Pi smoke test
 
-Run the offline smoke script from the repository root:
+Run the offline smoke script from the repository root with `pi` available on `PATH`:
 
 ```bash
 npm run smoke:pi
 ```
 
-The script runs Pi with isolated extension loading and a temporary working directory:
-
-```bash
-PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e <repo-root> --no-session -p "/analyseme help"
-PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e <repo-root> --no-session -p "/analyseme"
-```
+The script runs `/analyseme help` and `/analyseme` in Pi's print mode from a temporary directory. It sets `PI_SKIP_VERSION_CHECK=1` and `PI_TELEMETRY=0`, disables extension discovery with `--no-extensions`, loads the checkout explicitly with `-e`, and uses `--no-session`.
 
 Expected result:
 
 - Pi loads the local AnalyseMe extension without other configured extensions.
-- `/analyseme help` returns setup text and lists the five read tools and `analyseme_run_scan`. The smoke script asserts the five read-tool names in that text.
+- `/analyseme help` returns setup text and lists the five read tools and `analyseme_run_scan`. The smoke script checks the help text and the five read-tool names, not the scan-tool name.
 - `/analyseme` returns masked read-only configuration/status output.
 - Placeholder Sonar values are used; no live Sonar credentials or network access are required.
 - The placeholder token is not printed.
@@ -97,7 +83,7 @@ Known unsupported or unverified variants: live server compatibility across every
 
 ## Optional live Sonar smoke test
 
-Only run this manually when you intentionally want to test reads against a real SonarQube/SonarCloud instance. Do not invoke `analyseme_run_scan` for this check: it [submits a new analysis](APPLICATION_SPEC.md#submit-a-new-analysis).
+Only run this manually when you intentionally want to test reads against a real SonarQube/SonarCloud instance. This procedure does not validate submission: do not invoke `analyseme_run_scan`, which [submits a new analysis](APPLICATION_SPEC.md#submit-a-new-analysis).
 
 Set placeholders locally without printing secret values:
 
@@ -117,13 +103,13 @@ PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e .
 Ask the agent to use AnalyseMe tools, for example:
 
 ```text
-Use analyseme_get_project_summary for the configured project.
-Use analyseme_list_issues with limit 5 for the configured project.
-Use analyseme_list_security_hotspots with limit 5 for the configured project.
+Use analyseme_get_project_summary for the configured project without running a scan.
+Use analyseme_list_issues with limit 5, then use analyseme_get_issue with a returned issue key if available.
+Use analyseme_list_security_hotspots with limit 5, then use analyseme_get_security_hotspot with a returned hotspot key if available.
 ```
 
 Safety expectations:
 
-- The read tools send GET requests and do not change issues, hotspot status, assignments, comments, or project settings.
+- The read tools send GET requests and do not change issues, hotspot status, assignments, comments, or project settings. No scanner should start.
 - Check that the raw `SONARQUBE_TOKEN` does not appear in command output, tool output, details, logs, or screenshots.
-- When rendered output is truncated, check for a notice and truncation metadata.
+- When rendered output is truncated, check for a notice and truncation metadata. See [Interpreting results and failures](APPLICATION_SPEC.md#interpreting-results-and-failures).

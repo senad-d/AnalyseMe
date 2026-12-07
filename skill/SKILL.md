@@ -10,18 +10,15 @@ Create one markdown task per active Sonar issue. Use Sonar issue details for Why
 </purpose>
 
 <workflow>
-Repeat until all active issues are processed:
+Start at page 1 and process one server page at a time:
 
 1. Call `analyseme_list_issues` with `limit: 20`, `page: <n>`, and only user-provided `projectKey`, `organization`, `branch`, or `pullRequest`.
-   - If the key is missing, the result is wrong, or zero issues are unexpected, ask for `projectKey` and optional `organization`, then stop.
-2. For each issue returned on that page, call `analyseme_get_issue` with the issue key and the same Sonar parameters.
-   - These calls provide Sonar's Why/How guidance.
-   - Run only for the current 20-issue page.
-3. Write one spec file for that page.
-   - If total issues <= 20: `specs/spec-sonarqube-issues.md`.
-   - If total issues > 20: `specs/spec-sonarqube-issues-<n>.md`.
-4. Continue with page `<n + 1>` only when AnalyseMe reports more active issues.
-5. Final response only: list created file path(s) and issue count.
+   - If the project key cannot be resolved or the result is for the wrong project, ask for `projectKey` and optional `organization`, then stop.
+   - Use the issue keys in the list output. An empty filtered page does not mean the project has no active issues. If a warning says the issues array is missing or rows were skipped, or truncation hides issue keys, report the page as incomplete; do not guess the missing keys.
+2. For each issue returned on that page, call `analyseme_get_issue` with the issue key and the same project, organization and scope inputs. Use only the returned guidance for Why and How.
+3. Write one spec file for each page with issues. Use `specs/spec-sonarqube-issues.md` if pagination confirms there is only one server page; otherwise use `specs/spec-sonarqube-issues-<n>.md`, where `<n>` is the page number. Do not write an empty file.
+4. Use the printed page number, page size and server total to decide whether to continue. If the total is available, request the next page while `page × page size < server total`. This is the total before local filtering. If the total is unavailable, continue when **Active issues shown** + **Excluded from this page** + **Malformed rows skipped** equals the page size (use zero if no skipped rows are reported). If no issues were found across all pages and that was unexpected, ask the user to confirm the project and organization.
+5. In the final response, list the created files and the number of issues written. Note incomplete results rather than claiming that all issues were processed.
 </workflow>
 
 <format>
@@ -31,7 +28,7 @@ This task spec was generated from active SonarQube issues.
 
 - Sonar project: `<project key>`
 - Organization: `<organization, if known>`
-- Active issues read: <total>
+- Active issues in this batch: <number written>
 
 ### 1. <task name>
 
@@ -72,5 +69,5 @@ This task spec was generated from active SonarQube issues.
 - Do not run shell validation/counting commands.
 - Do not edit unrelated files.
 - Do not update changelog files.
-- After the spec file(s) are written, do not call more tools.
+- After processing the last page and writing any remaining spec file, do not call more tools.
 </do_not_do>

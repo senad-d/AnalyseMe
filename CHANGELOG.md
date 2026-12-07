@@ -6,7 +6,7 @@ All notable changes to AnalyseMe will be documented in this file.
 
 ### Added
 
-- Added `analyseme_run_scan`: runs the local `sonar-scanner` CLI in the project directory and submits the analysis to the configured Sonar server, with optional `properties`, `waitForQualityGate`, and `timeoutSeconds` inputs, scanner log tail output, and `report-task.txt` upload confirmation (dashboard and CE task links).
+- Added `analyseme_run_scan`: runs the local `sonar-scanner` CLI in the project directory and submits the analysis to the configured Sonar server, with optional `properties`, `waitForQualityGate`, and `timeoutSeconds` inputs, scanner log tail output, and dashboard and Compute Engine task links when available in `report-task.txt`.
 - Added `SONARQUBE_SCANNER_PATH` to point `analyseme_run_scan` at a scanner binary that is not on `PATH`.
 
 ### Security

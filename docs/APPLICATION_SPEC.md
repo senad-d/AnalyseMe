@@ -21,7 +21,7 @@ In Pi’s interactive terminal, use ↑/↓ or `k`/`j` to switch sections and `q
 
 ## Project and scope
 
-All six tools require a valid local connection configuration: a service URL and a nonblank access token. For connection, project defaults and scope settings, a nonblank process environment value takes precedence over the value in `.env` in Pi’s working directory. The URL must use HTTPS unless non-TLS HTTP is explicitly enabled; status warns when the URL uses HTTP, because the token travels without TLS. See `/analyseme help` for the exact setting names and the project properties file and key.
+All six tools require a valid local connection configuration: a service URL and a nonblank access token. For connection, project defaults and scope settings, a nonblank process environment value takes precedence over the value in `.env` in Pi’s working directory. The URL must use HTTPS unless non-TLS HTTP is explicitly enabled; status warns when the URL uses HTTP, because the token travels without TLS. See `/analyseme help` or [Credentials](../SECURITY.md#credentials) for the setting names.
 
 Every tool accepts these optional strings. Values are trimmed; blank strings are treated as omitted.
 
@@ -51,19 +51,19 @@ For either list, `page` is an integer starting at **1** (default **1**), and `li
 
 ## Submit a new analysis
 
-`analyseme_run_scan` requires a [resolved project key and connection settings](#project-and-scope), a local scanner executable, and permission to submit analysis to the configured service. Set `SONARQUBE_SCANNER_PATH` in the process environment (not in `.env`) to select an executable. Otherwise the tool runs `sonar-scanner` from `PATH`. AnalyseMe does not install it automatically.
+`analyseme_run_scan` requires a [resolved project key and connection settings](#project-and-scope), a local scanner executable, and permission to submit analysis to the configured service. Set `SONARQUBE_SCANNER_PATH` in Pi’s process environment to select an executable; setting it only in `.env` has no effect. If unset, AnalyseMe runs `sonar-scanner` from `PATH`. It does not install the scanner automatically.
 
 The tool starts the scanner in Pi’s working directory and uses the configured connection to submit a new analysis. The scanner can create local work files. The tool does not edit source or configuration, assign or close findings, or mark hotspots reviewed. Reads never invoke it.
 
 | Additional optional input | Type and default | Behavior |
 | --- | --- | --- |
-| `properties` | Array of `key=value` strings; no extras by default. | Passes extra properties to the scanner. Start each key with a letter and use only letters, digits, `.`, `_` or `-` before `=`. AnalyseMe rejects the reserved connection properties `sonar.host.url`, `sonar.token`, `sonar.login`, and `sonar.password`. Do not include secrets in extras: `details.scanner.args` lists the arguments. AnalyseMe appends the project, organization and scope values it resolves after the extra properties. |
-| `waitForQualityGate` | Boolean; `false`. | Set to `true` to add `sonar.qualitygate.wait=true`, asking the scanner to wait for processing and fail the scan if the quality gate fails. When omitted or `false`, this option does not override the scanner’s wait setting, including a value passed in `properties`. |
+| `properties` | Array of `key=value` strings; no extras by default. | Passes extra properties to the scanner. Start each key with a letter and use only letters, digits, `.`, `_` or `-` before `=`. AnalyseMe rejects the reserved connection properties `sonar.host.url`, `sonar.token`, `sonar.login`, and `sonar.password`; use the configured connection instead. AnalyseMe appends the project, organization and scope values it resolves after the extra properties. Do not put secrets in `properties`; scanner arguments are visible in `details.scanner.args`. |
+| `waitForQualityGate` | Boolean; `false`. | Set to `true` to add `sonar.qualitygate.wait=true`, asking the scanner to wait for the service to process the analysis and fail the scan if the quality gate fails. When omitted or `false`, this option does not override the scanner’s wait setting, including a value passed in `properties`. |
 | `timeoutSeconds` | Integer from **10 to 3600**; **600**. | Time limit in seconds before AnalyseMe stops the scanner. This limits the local process, not any processing already started by the service. |
 
 `details.succeeded` reflects scanner exit code zero. `details.execution` reports the exit code, signal, timeout flag and duration. `details.log` contains a bounded, sanitized log tail with the configured token redacted. The result distinguishes a timeout or nonzero exit from a launch error: a completed process produces a result even if it failed; invalid inputs or failure to start the scanner raise an error.
 
-On a zero exit the tool reports scanner metadata from `.scannerwork/report-task.txt` if readable. `details.reportTask` and `details.links` can give the analysis dashboard and processing task; if the file is missing or unreadable, a warning accompanies the successful exit. The upload confirmation shown in the tool text is based on reading that local file: AnalyseMe does not check its freshness or query the server for task status. When the scanner does not wait for the gate, wait for the server to finish processing the new analysis before treating a subsequent read as fresh.
+On a zero exit the tool reports scanner metadata from `.scannerwork/report-task.txt` if readable. `details.reportTask` and `details.links` can give the analysis dashboard and processing task; if the file is missing or unreadable, a warning accompanies the successful exit. The upload confirmation shown in the tool text is based on reading that local file: AnalyseMe does not check its freshness or query the server for task status. If the scanner did not wait for the gate, wait for the current submission’s task to finish before treating a subsequent read as fresh.
 
 ## Interpreting results and failures
 
