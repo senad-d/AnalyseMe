@@ -244,7 +244,8 @@ async function readBoundedResponseText(response: Response, options: BoundedRespo
 
       totalBytes += chunk.value.byteLength;
       if (totalBytes > options.maxBytes) {
-        await cancelResponseReader(reader);
+        // Cancellation is best-effort; do not block rejection on stream cleanup.
+        void cancelResponseReader(reader);
         throw createResponseBodyTooLargeError(response, options);
       }
 

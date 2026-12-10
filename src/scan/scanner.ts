@@ -122,16 +122,18 @@ export async function detectScannerInstallOptions(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): Promise<ScannerInstallOption[]> {
-  const options: ScannerInstallOption[] = [];
+  const candidates = PACKAGE_MANAGER_CANDIDATES.filter((candidate) => !candidate.platforms || candidate.platforms.includes(platform));
+  const options = await Promise.all(candidates.map((candidate) => detectScannerInstallOption(candidate, env, platform)));
+  return options.filter((option) => option !== undefined);
+}
 
-  for (const candidate of PACKAGE_MANAGER_CANDIDATES) {
-    if (candidate.platforms && !candidate.platforms.includes(platform)) continue;
-    if (!(await isExecutableOnPath(candidate.executable, env, platform))) continue;
-
-    options.push({ manager: candidate.manager, installCommand: candidate.installCommand });
-  }
-
-  return options;
+async function detectScannerInstallOption(
+  candidate: PackageManagerCandidate,
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+): Promise<ScannerInstallOption | undefined> {
+  if (!(await isExecutableOnPath(candidate.executable, env, platform))) return undefined;
+  return { manager: candidate.manager, installCommand: candidate.installCommand };
 }
 
 export function buildScannerNotFoundMessage(

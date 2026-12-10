@@ -177,6 +177,30 @@ test("rejects oversized success bodies before JSON parsing without exposing cred
   );
 });
 
+test("rejects an oversized response without waiting for stream cleanup", { timeout: 1_000 }, async () => {
+  const cancellation = Promise.withResolvers();
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("{}"));
+    },
+    cancel() {
+      cancelled = true;
+      return cancellation.promise;
+    },
+  });
+  const { fetchImpl } = createCapturingFetch(new Response(body));
+  const client = createSonarClient(createConfig(), { fetch: fetchImpl, responseMaxBytes: 1 });
+
+  try {
+    await assert.rejects(client.getJson({ path: "/api/issues/search" }), /exceeded the 1 byte limit/);
+    assert.equal(cancelled, true);
+    assert.equal(body.locked, false);
+  } finally {
+    cancellation.resolve();
+  }
+});
+
 test("rejects oversized error bodies before rendering without exposing credentials", async () => {
   const token = "secret-token";
   const authorizationHeader = createSonarAuthorizationHeader(token);

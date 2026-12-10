@@ -8,6 +8,7 @@ import { registerListIssuesTool } from "./tools/list-issues.ts";
 import { registerListSecurityHotspotsTool } from "./tools/list-security-hotspots.ts";
 import { registerProjectSummaryTool } from "./tools/project-summary.ts";
 import { registerRunScanTool } from "./tools/run-scan.ts";
+import { analyseMeVerdict, withStructuredResults } from "./structured-result.ts";
 
 /**
  * AnalyseMe extension entry point.
@@ -17,7 +18,9 @@ import { registerRunScanTool } from "./tools/run-scan.ts";
  * registered here. Keep this file small: import feature modules and call their
  * register* functions here after the feature is implemented and tested.
  */
-export default function analyseMeExtension(pi: ExtensionAPI) {
+export default function analyseMeExtension(host: ExtensionAPI) {
+  // Every tool publishes its details as the structured result; the rest of `pi` is unchanged.
+  const pi = withStructuredResults(host, analyseMeVerdict);
   registerProjectSummaryTool(pi);
   registerListIssuesTool(pi);
   registerGetIssueTool(pi);

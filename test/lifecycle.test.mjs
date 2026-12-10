@@ -4,7 +4,7 @@ import test from "node:test";
 import { EXTENSION_STATUS_KEY } from "../src/constants.ts";
 import { registerAnalyseMeLifecycle } from "../src/events/lifecycle.ts";
 
-test("AnalyseMe lifecycle clears UI status only when UI is available", async () => {
+test("AnalyseMe lifecycle clears UI status only when UI is available", () => {
   const handlers = {};
   const statusCalls = [];
   const fakePi = {
@@ -27,9 +27,9 @@ test("AnalyseMe lifecycle clears UI status only when UI is available", async () 
 
   registerAnalyseMeLifecycle(fakePi);
 
-  await handlers.session_start({ type: "session_start", reason: "startup" }, ctxWithUi);
-  await handlers.session_shutdown({ type: "session_shutdown", reason: "quit" }, ctxWithUi);
-  await handlers.session_start({ type: "session_start", reason: "startup" }, ctxWithoutUi);
+  handlers.session_start({ type: "session_start", reason: "startup" }, ctxWithUi);
+  handlers.session_shutdown({ type: "session_shutdown", reason: "quit" }, ctxWithUi);
+  handlers.session_start({ type: "session_start", reason: "startup" }, ctxWithoutUi);
 
   assert.deepEqual(statusCalls, [
     { key: EXTENSION_STATUS_KEY, value: undefined },
