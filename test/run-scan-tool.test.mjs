@@ -267,6 +267,25 @@ test("detectScannerInstallOptions finds package managers on PATH", async () => {
   }
 });
 
+test("detectScannerInstallOptions preserves suggestion order when multiple managers are available", async () => {
+  const cwd = await createTempDir();
+  const env = { PATH: cwd };
+
+  try {
+    await writeFile(join(cwd, "choco.exe"), "", "utf8");
+    const choco = { manager: "Chocolatey", installCommand: "choco install sonarscanner" };
+    assert.deepEqual(await detectScannerInstallOptions(env, "win32"), [choco]);
+
+    await writeFile(join(cwd, "scoop.cmd"), "", "utf8");
+    assert.deepEqual(await detectScannerInstallOptions(env, "win32"), [
+      { manager: "Scoop", installCommand: "scoop install sonar-scanner" },
+      choco,
+    ]);
+  } finally {
+    await removeTempDir(cwd);
+  }
+});
+
 test("buildScannerNotFoundMessage suggests detected managers or manual install", () => {
   const withManager = buildScannerNotFoundMessage(
     "sonar-scanner",
