@@ -24,6 +24,18 @@ npm ci --ignore-scripts
 npm run validate
 ```
 
+In a fresh clone, enable the local pre-commit hook from the repository root:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The hook runs lint, then the offline test suite if lint passes. You can run it directly without changing Git configuration:
+
+```bash
+./.githooks/pre-commit
+```
+
 See [Validation and smoke testing](docs/VALIDATION.md) for individual checks and the separate, isolated Pi smoke test. For releases, see [Publishing](#publishing) below.
 
 ## Pull request checklist
