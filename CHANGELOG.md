@@ -2,6 +2,12 @@
 
 All notable changes to AnalyseMe will be documented in this file.
 
+## [0.2.1] - 2026-12-16
+
+- The documentation now distinguishes reading existing findings from submitting a scan and explains what scanner results and validation checks confirm.
+- The packaged guides now distinguish reading findings from submitting a scan and explain how to validate and publish AnalyseMe.
+- The packaged guide, application specification and architecture now explain how to inspect a finding and when a scan submits new analysis.
+
 ## 0.2.0
 
 ### Added
