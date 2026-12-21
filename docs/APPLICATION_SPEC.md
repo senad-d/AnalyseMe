@@ -8,8 +8,8 @@ AnalyseMe registers one Pi command for local help and status, five tools that re
 
 | In Pi | Behavior |
 | --- | --- |
-| `/analyseme` | Reads local configuration and tries to resolve a default project key. Shows status, where settings came from, and any local diagnostics. The token is masked. |
-| `/analyseme help` | Shows the exact connection, project, scope and scanner setting names, along with tool usage. Needs neither configuration nor a service request. Other nonempty arguments also show help, with an unknown-argument notice. |
+| `/analyseme` | Reads local configuration and tries to resolve a default project key. Shows connection and project status and any actionable local diagnostics. For the token, it shows only whether one is set. |
+| `/analyseme help` | Shows the exact connection, project, scope and scanner setting names, along with tool usage. Needs neither configuration nor a service request. `help` is case-insensitive. Other nonblank arguments, including `--help` and `-h`, show the same help with an unknown-argument notice. |
 
 | Status | Meaning | What to do |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ AnalyseMe registers one Pi command for local help and status, five tools that re
 | **Needs setup** | Required connection settings are missing or invalid, or the configured branch and pull request conflict. | Check the reported items and use `/analyseme help` for setting names. |
 | **Needs project** | Connection settings pass local validation, but there is no default project key. | Set a default or pass `projectKey` when a tool needs one. Keyed detail lookups can run without a default project. |
 
-In Pi’s interactive terminal, use ↑/↓ or `k`/`j` to switch sections and `q` or Esc to close. The view gets more compact in narrow terminals. It has no editor and saves no settings. Outside interactive mode, status is rendered as text (to standard output in print mode). Neither help nor status calls the analysis service.
+In Pi’s interactive terminal, use ↑/↓ or `k`/`j` to switch sections and `q`, Esc, or Ctrl+C to close. The view gets more compact in narrow terminals. It has no editor and saves no settings. Outside interactive mode, status is rendered as text (to standard output in print mode). Neither help nor status calls the analysis service.
 
 ## Project and scope
 
@@ -31,7 +31,7 @@ Every tool accepts these optional strings. Values are trimmed; blank strings are
 | `organization` | Explicit argument, then the configured organization, if any. |
 | `branch` or `pullRequest` | One explicit scope, then one configured scope, then a scope detected from GitHub Actions context if available, otherwise the default project scope. Pass a pull request identifier as a string. |
 
-`branch` and `pullRequest` are mutually exclusive. A valid explicit scope replaces the configured scope for that call; it cannot repair invalid local configuration, including a configuration that sets both scopes. Omitting both arguments allows the fallback order above; it does not force the default scope. The status screen shows configured scope, not the scope a particular tool call will resolve.
+`branch` and `pullRequest` are mutually exclusive. A valid explicit scope replaces the configured scope for that call; it cannot repair invalid local configuration, including a configuration that sets both scopes. Omitting both arguments allows the fallback order above; it does not force the default scope. In the GitHub Actions fallback, a pull request number from `GITHUB_EVENT_PATH` or `GITHUB_REF` takes priority over a branch from `GITHUB_HEAD_REF`, `GITHUB_REF_NAME`, or a branch ref in `GITHUB_REF`. The status screen shows configured scope only. It can say `default project scope` even when a tool call picks up a scope from GitHub Actions.
 
 Summary, both lists and scan require a resolved project key. The two detail tools look up a finding by its own key, so resolved project context is optional. The project key helps interpret file paths and build project-specific finding links; it is not a second lookup key for a detail call.
 
@@ -57,17 +57,17 @@ The tool starts the scanner in Pi’s working directory and uses the configured 
 
 | Additional optional input | Type and default | Behavior |
 | --- | --- | --- |
-| `properties` | Array of `key=value` strings; no extras by default. | Passes extra properties to the scanner. Start each key with a letter and use only letters, digits, `.`, `_` or `-` before `=`. AnalyseMe rejects the reserved connection properties `sonar.host.url`, `sonar.token`, `sonar.login`, and `sonar.password`; use the configured connection instead. AnalyseMe appends the project, organization and scope values it resolves after the extra properties. Do not put secrets in `properties`; scanner arguments are visible in `details.scanner.args`. |
+| `properties` | Array of `key=value` strings; no extras by default. | Passes extra properties to the scanner. Start each key with a letter and use only letters, digits, `.`, `_` or `-` before `=`. AnalyseMe rejects the reserved connection properties `sonar.host.url`, `sonar.token`, `sonar.login`, and `sonar.password`; use the configured connection instead. AnalyseMe appends the resolved project key and any resolved organization and scope after the extra properties. It does not strip scanner settings for an organization or scope that it did not resolve. Do not put secrets in `properties`; scanner arguments are visible in `details.scanner.args`. |
 | `waitForQualityGate` | Boolean; `false`. | Set to `true` to add `sonar.qualitygate.wait=true`, asking the scanner to wait for the service to process the analysis and fail the scan if the quality gate fails. When omitted or `false`, this option does not override the scanner’s wait setting, including a value passed in `properties`. |
 | `timeoutSeconds` | Integer from **10 to 3600**; **600**. | Time limit in seconds before AnalyseMe stops the scanner. This limits the local process, not any processing already started by the service. |
 
-`details.succeeded` reflects scanner exit code zero. `details.execution` reports the exit code, signal, timeout flag and duration. `details.log` contains a bounded, sanitized log tail with the configured token redacted. The result distinguishes a timeout or nonzero exit from a launch error: a completed process produces a result even if it failed; invalid inputs or failure to start the scanner raise an error.
+`details.succeeded` reflects scanner exit code zero. `details.execution` separately reports the exit code, signal, timeout flag and duration. Check `timedOut` independently: a scanner can exit with code zero after termination was requested. `details.log` contains a bounded, sanitized log tail with the configured token redacted. The result distinguishes a timeout or nonzero exit from a launch error: a completed process produces a result even if it failed; invalid inputs or failure to start the scanner raise an error.
 
 On a zero exit the tool reports scanner metadata from `.scannerwork/report-task.txt` if readable. `details.reportTask` and `details.links` can give the analysis dashboard and processing task; if the file is missing or unreadable, a warning accompanies the successful exit. The upload confirmation shown in the tool text is based on reading that local file: AnalyseMe does not check its freshness or query the server for task status. If the scanner did not wait for the gate, wait for the current submission’s task to finish before treating a subsequent read as fresh.
 
 ## Interpreting results and failures
 
-A returned tool result has human-readable text in `content` and operation-specific structured data in `details`. A tool error is not an empty result.
+A returned tool result has human-readable text in `content` and operation-specific data in `details`. A tool error is not an empty result.
 
 | What you see | How to interpret it |
 | --- | --- |
@@ -78,6 +78,17 @@ A returned tool result has human-readable text in `content` and operation-specif
 | Configuration, permissions or service error | Invalid connection settings, an unreadable local settings file when needed, a missing required project or key, or a failure of a required request raise errors. Authentication or permission failures and other HTTP errors are distinct from network failures, request timeouts or invalid JSON. A failed required request for the summary does not return a partial summary. |
 | Cancellation | Cancellation propagates instead of becoming a missing-data warning, even during optional detail requests. Cancelling a scan stops the local process and raises an abort rather than returning a completed scan result. |
 | Truncation notice | `details.truncation` reports whether the rendered text was shortened and how many lines and bytes were kept out of the original totals. Shortening the display does not remove rows from the structured result. Individual mapped fields can be shortened separately, with field notices and a count in `details.textSafety`. For scans, `details.log.truncated` refers to the scanner log tail, not the rendered result. |
+
+### Structured results for programmatic callers
+
+All six tools declare an `outputSchema` and return `structuredContent` alongside the rendered text. Pi codemode scripts receive this object instead of the text. If you call `ctx.executeTool()` directly, read `outcome.result.structuredContent` on the returned outcome. The object contains a JSON copy of `details` (omitting undefined object fields) with an added `result` verdict:
+
+| `result` | When AnalyseMe returns it |
+| --- | --- |
+| `success` | A read returns normally, even with warnings or partial data, or a scan returns `succeeded: true`. |
+| `error` | A scan returns `succeeded: false`. Execution details and the log tail remain available. |
+
+The schema also allows `partial_success`, but AnalyseMe does not emit it. Check `partialData` and `warnings` where supplied. For scans, check `execution.timedOut` separately from the verdict. The verdict is separate from Pi’s tool error state. An unsuccessful scan returns a normal tool result with a verdict of `error`. Configuration errors, required read failures, scanner launch failures and cancellation cause the handler to throw without a verdict. Pi reports tool failures through `outcome.isError` for `ctx.executeTool()` and rejects the call in codemode.
 
 ## Terms
 

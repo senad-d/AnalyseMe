@@ -18,10 +18,10 @@ Run these from the repository root. See the [project model](.mission/project.yam
 
 ## Layout
 
-- `.changeset/` — release notes for individual changes.
 - `.githooks/` — optional local pre-commit hook.
 - `.github/` — repository automation and contribution templates.
 - `.mission/` — project model.
+- `CHANGELOG.md` — release notes.
 - `dev-shims/` — development-only compatibility code.
 - `docs/` — current behavior, structure, and validation guides.
 - `img/` — README images and demo.

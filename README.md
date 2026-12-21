@@ -92,6 +92,7 @@ You don't need a scanner to read results. Only ask Pi to run `analyseme_run_scan
 - [What AnalyseMe does](docs/PROJECT_DEFINITION_BRIEF.md) — what you can learn about a project and its findings.
 - [Application specification](docs/APPLICATION_SPEC.md) — command behavior, tool inputs and outputs, and how to interpret results.
 - [How AnalyseMe works](docs/STRUCTURE.md) — where data comes from and what happens on a read or a scan.
+- [Structured results for programmatic callers](docs/APPLICATION_SPEC.md#structured-results-for-programmatic-callers) — how to read tool data and distinguish a failed scan from a tool error.
 
 ---
 
@@ -103,7 +104,7 @@ You don't need a scanner to read results. Only ask Pi to run `analyseme_run_scan
 | Project-local | `pi install npm:@senad-d/analyseme -l` | Writes to `.pi/settings.json` in the current project. |
 | One run | `pi -e npm:@senad-d/analyseme` | Try without changing settings. |
 | Git | `pi install git:github.com/senad-d/analyseme@<tag>` | Pin a tag or commit. |
-| Local checkout | `pi --no-extensions -e .` | Develop or smoke-test this repository in isolation. |
+| Local checkout | `npm run dev` | Use the checkout’s Pi dependency and load AnalyseMe without discovering other extensions. |
 
 Source checkout:
 
@@ -112,7 +113,7 @@ git clone https://github.com/senad-d/analyseme.git
 cd analyseme
 npm ci --ignore-scripts
 npm run validate
-pi --no-extensions -e .
+npm run dev
 ```
 
 ---
@@ -128,7 +129,7 @@ For repository conventions, see [Contributing](https://github.com/senad-d/analys
 ## Update and Uninstall
 
 ```bash
-pi update --extensions                       # update installed pi packages
+pi update --extensions                    # update eligible packages, not Pi itself
 pi update npm:@senad-d/analyseme          # update AnalyseMe only
 pi remove npm:@senad-d/analyseme          # remove global install
 pi remove npm:@senad-d/analyseme -l       # remove project-local install

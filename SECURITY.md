@@ -12,7 +12,7 @@ AnalyseMe read behavior is intentionally read-only:
 
 - It reads configuration from environment variables and optionally local `.env`.
 - It sends read-only HTTP requests to the configured SonarQube/SonarCloud endpoint.
-- It returns project summary, active issue lists, issue locations, source snippets where available, security hotspot details, and Sonar rule/hotspot metadata to the Pi agent.
+- It returns project summaries, active issues, security hotspots needing review, and keyed finding details, including source snippets and Sonar guidance where available.
 - It does not mutate Sonar issues, hotspot status, assignments, comments, project settings, or repositories.
 - It does not send telemetry.
 
@@ -41,7 +41,7 @@ AnalyseMe must never print, log, persist, or return the raw token in tool conten
 
 ## Local files
 
-`.env` is for local convenience only and is ignored by git. AnalyseMe reads `.env`, `sonar-project.properties`, and GitHub Actions context variables when needed, but it does not write `.env` or other configuration files. `.git/config` may be inspected only for diagnostics/suggestions and is not used as an automatic Sonar project key.
+`.env` is for local convenience only and is ignored by git. AnalyseMe can read `.env` and `sonar-project.properties` in Pi’s working directory. When detecting a scope from GitHub Actions context, it can read the event JSON file named by `GITHUB_EVENT_PATH`. The extension does not edit these files or other configuration. `.git/config` may be inspected only for diagnostics/suggestions and is not used as an automatic Sonar project key.
 
 ## Network access
 
