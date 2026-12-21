@@ -20,7 +20,7 @@ This runs:
 - `npm run check`
 - `npm run check:pack`
 
-The tests mock Sonar API responses and use local scanner stand-ins. They do not submit an analysis or require an installed SonarScanner. Do not add live Sonar credentials to default tests. CI runs the same validation chain; the Pi smoke test below is separate.
+The tests mock Sonar API responses and use local scanner stand-ins. They do not submit an analysis or require an installed SonarScanner. Do not add live Sonar credentials to default tests. The CI workflow runs the same validation chain. The repository’s separate Sonar scan workflow runs `npm run test:coverage` to write `coverage/lcov.info`. The Pi smoke test below is also separate from default validation.
 
 ## Package contents check
 
@@ -34,7 +34,7 @@ npm run check:pack
 
 ## Isolated Pi smoke test
 
-Run the offline smoke script from the repository root with `pi` available on `PATH`:
+After installing the repository dependencies, run the offline smoke script from the repository root. npm puts the locally installed `pi` on `PATH` for the script:
 
 ```bash
 npm run smoke:pi
@@ -50,12 +50,12 @@ Expected result:
 - Placeholder Sonar values are used; no live Sonar credentials or network access are required.
 - The placeholder token is not printed.
 
-The smoke script checks help and status output, not the live tool registry, and does not run a scan. Separately, `test/public-surface-contract.test.mjs` imports the extension entry from `package.json` and uses a fake `ExtensionAPI` to verify `/analyseme`, both lifecycle hooks, and all six tool registrations with schemas and prompt guidance. Checking the registry through Pi itself, rather than the fake API, remains a follow-up.
+The smoke script checks help and status output, not the live tool registry, and does not run a scan. The [check registry](testing.md) lists the separate offline tests for tool registration and machine-readable results. Those tests use a fake `ExtensionAPI`, not Pi’s live tool registry.
 
 For an interactive check, start Pi from the repository root:
 
 ```bash
-PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e .
+PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 npm run dev
 ```
 
 Run `/analyseme` to check the read-only status panel and `/analyseme help` to check the setup guidance. Neither command should print a token.
@@ -94,11 +94,7 @@ export SONARQUBE_ORGANIZATION="your-organization"
 export SONARQUBE_PROJECT_KEY="your-project-key"
 ```
 
-Then start Pi in isolation:
-
-```bash
-PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0 pi --no-extensions -e .
-```
+Then start Pi from the repository root as in the [interactive check](#isolated-pi-smoke-test). To inspect a different checkout, start Pi in that directory with `--no-extensions -e /absolute/path/to/analyseme`. If Pi is installed only in the AnalyseMe checkout, use its `node_modules/.bin/pi` executable. Unset any exported settings you want to read from the target’s `.env` instead; see [configuration precedence](APPLICATION_SPEC.md#project-and-scope).
 
 Ask the agent to use AnalyseMe tools, for example:
 

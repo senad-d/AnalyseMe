@@ -15,7 +15,7 @@ The [original architecture plan](specs/spec-architecture.md) is historical, not 
 
 - Node.js `>=22.19.0`
 - npm
-- Pi for smoke testing
+- Pi for smoke testing (the repository installs it as a development dependency)
 
 ## Development workflow
 
@@ -55,7 +55,7 @@ Follow the [security policy](SECURITY.md) for credentials, local files, and netw
 
 Use the manually dispatched [Publish to npm](.github/workflows/publish.yml) workflow for a release with provenance. Update `CHANGELOG.md` and the package version in `package.json` and `package-lock.json` before dispatching it from the default branch. The workflow uses npm trusted publishing in the GitHub `npm` environment. Choose `latest` (the default), `next`, or `beta` as the dist-tag. The workflow checks that the npm version and remote `v<version>` tag are new, runs `npm run validate`, publishes with provenance, then creates and pushes the annotated `v<version>` tag.
 
-The [local publish script](scripts/publish-npm.mjs) is a separate path without the workflow's provenance option. Use it only from a clean working tree after updating `CHANGELOG.md`:
+The [local publish script](scripts/publish-npm.mjs) is a separate path without the workflow's provenance option. Update and commit `CHANGELOG.md` first: the script requires a clean working tree. It also requires npm installed alongside Node and a Git executable at `/usr/bin/git`, `/opt/homebrew/bin/git`, or `/usr/local/bin/git`:
 
 ```bash
 npm login
