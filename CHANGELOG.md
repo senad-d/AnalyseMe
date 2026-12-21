@@ -2,6 +2,10 @@
 
 All notable changes to AnalyseMe will be documented in this file.
 
+## [0.2.2] - 2026-12-21
+
+- The packaged guides now explain structured tool results, scan outcomes, scope selection and how to run AnalyseMe from a checkout.
+
 ## [0.2.1] - 2026-12-16
 
 - The documentation now distinguishes reading existing findings from submitting a scan and explains what scanner results and validation checks confirm.
